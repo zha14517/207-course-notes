@@ -3,43 +3,126 @@ skinparam dpi 150
 skinparam classAttributeIconSize 0
 hide empty members
 
-' Your task (Chapter 8, Question 1): draw the UML class diagram for the library
-' specification — items, books, DVDs, reference-only items, members, librarians,
-' and holds.
-'
-' Define each type as a box, then connect them with the right arrows. One box
-' (Item) is filled in as an example — decide on the rest yourself. There is more
-' than one defensible answer.
-'
-' PlantUML cheat-sheet:
-'   interface Name { + method() : Type }
-'   abstract class Name { # field : Type }
-'   class Name { - field : Type }
-'   Parent    <|-- Child    ' generalization: Child extends Parent
-'   Interface <|.. Class    ' realization:    Class implements Interface
-' (Putting the parent/interface on the LEFT of the arrow keeps it on top, which
-'  is the convention used in these notes.)
-
 abstract class Item {
   - title : String
-  - catalogueNumber : String
+  - catalogueNumber : String {unique}
   + getTitle() : String
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+interface Borrowable {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+class Book {
+  - {static} LOAN_DAYS : int = 21
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class DVD {
+  - {static} LOAN_DAYS : int = 7
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class ReferenceItem
 
-' TODO: add the arrows between all of your types.
+class Library {
+  + login(memberNumber : String) : Member
+  + findItem(catalogueNumber : String) : Item
+  + addItem(item : Item) : void
+  + borrow(member : Member, item : Borrowable) : Loan
+  + placeHold(member : Member, item : Borrowable) : Hold
+  - isOnLoan(item : Borrowable) : boolean
+}
 
+class Member {
+  - memberNumber : String
+  - lateFeeBalance : BigDecimal
+  + clearLateFee() : void
+}
+
+class Librarian {
+  + addItem(item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Loan {
+  - borrower : Member
+  - dueDate : LocalDate
+}
+
+class Hold {
+  - requestedBy : Member
+  - placedAt : LocalDateTime
+}
+
+Item <|-- Book
+Item <|-- DVD
+Item <|-- ReferenceItem
+Borrowable <|.. Book
+Borrowable <|.. DVD
+
+Librarian ..> Library : adds items
+Librarian ..> Member : waives fees
+Library "1" o-- "0..*" Item : catalogue
+Library "1" -- "0..*" Member : registers
+Library "1" -- "0..*" Loan : active loans
+Library "1" -- "0..*" Hold : holds
+Loan "0..1" --> "1" Borrowable : item
+Hold "0..*" --> "1" Borrowable : item
+
+/'
+Chapter 8, question 1. Nouns and responsibilities
+
+The stored entities are Library, Member, Librarian, Item, Book, DVD,
+ReferenceItem, Loan and Hold. The catalogue is the library's collection of
+items, keyed by catalogue number. Title, catalogue number and member number
+are values. Three weeks and one week are loan durations. A late fee is a
+balance on the member because the specification only asks for the balance
+to be waived.
+
+Library looks up a member number at login and locates an item by catalogue
+number. To borrow, it checks for an active Loan, gets the item's loan period
+and records the borrower and due date. For a hold it checks the active Loan
+and records the requester. Librarian asks Library to add an item under a
+unique catalogue number and asks Member to clear the fee balance.
+
+All three item types inherit their title and catalogue number from Item.
+Book and DVD implement Borrowable and supply their own duration. ReferenceItem
+inherits the catalogue information only. Member and Librarian have different
+responsibilities, and the specification gives them no shared fields.
+
+Question 2. A member places a hold
+
+1. The member supplies their member number. Library finds the registered Member.
+2. The member selects an item. Library looks up its catalogue number.
+3. The member requests a hold. Library.placeHold accepts a Borrowable and
+   checks its active Loan. If the item is available, the request ends here.
+4. For an item on loan, Library creates a Hold with the Member, the item
+   and the request time. Library stores the Hold and returns it to the caller.
+
+Library owns the active loan records, so it can check availability and list
+loans across the catalogue from one source. Each availability check requires
+access to the library. Alternatively, each borrowable item could hold its own
+active loan. That makes a single item's status easy to find, while listing
+loans across the catalogue would require visiting items or maintaining an index.
+
+Question 3. Reserve a study room
+
+Primary actor: student.
+Preconditions: the student is signed in and has selected a room, date and time.
+Trigger: the student submits the reservation request.
+Success: the student sees a confirmation for one reservation of that room
+for the selected time, and the time is unavailable to other students.
+
+1. The student submits the selected room, date and time.
+2. The system checks for overlapping reservations and reserves the room for
+   the student in one operation.
+3. The system displays the confirmed room, date, time and reservation number.
+
+2a. The room became unavailable. The system indicates the conflict and
+offers another time. The existing reservation stands and no new one is made.
+2b. The system cannot save the reservation. It tells the student that the
+reservation was unsuccessful and can be retried. The room stays available.
+'/
 @enduml
