@@ -3,6 +3,10 @@ skinparam dpi 150
 skinparam classAttributeIconSize 0
 hide empty members
 
+interface Chargeable {
+  + charge() : void
+}
+
 abstract class Vehicle {
   # make : String
   + Vehicle(make : String)
@@ -21,40 +25,7 @@ class ElectricCar {
   + charge() : void
 }
 
-interface Chargeable {
-  + charge() : void
-}
-
 Vehicle <|-- Car
 Car <|-- ElectricCar
 Chargeable <|.. ElectricCar
-
-/'
-Chapter 3, question 1. Java declarations for the account diagram.
-The concrete withdraw and addInterest bodies are omitted as the question allows.
-
-abstract class Account {
-    protected double balance;
-    public Account(double balance) { this.balance = balance; }
-    public void deposit(double amount) { balance += amount; }
-    public abstract boolean withdraw(double amount);
-}
-
-interface InterestBearing {
-    void addInterest();
-}
-
-class ChequingAccount extends Account {
-    private double overdraftLimit;
-    public ChequingAccount(double balance) { super(balance); }
-    @Override public boolean withdraw(double amount) { /* ... */ }
-}
-
-class SavingsAccount extends Account implements InterestBearing {
-    private double rate;
-    public SavingsAccount(double balance) { super(balance); }
-    @Override public boolean withdraw(double amount) { /* ... */ }
-    @Override public void addInterest() { /* ... */ }
-}
-'/
 @enduml
